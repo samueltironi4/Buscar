@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  ean       String?
+  brand     String
+  category  String
+  imageUrl  String
+  specs     Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  offers      Offer[]
+  priceAlerts PriceAlert[]
+
+  @@index([category])
+  @@index([brand])
+  @@index([name])
+}
+
+model Store {
+  id              String  @id @default(cuid())
+  name            String  @unique
+  logoUrl         String
+  baseUrl         String
+  affiliateParams String?
+
+  offers Offer[]
+}
+
+model Offer {
+  id            String   @id @default(cuid())
+  productId     String
+  storeId       String
+  price         Float
+  originalPrice Float?
+  installments  String?
+  url           String
+  inStock       Boolean  @default(true)
+  lastUpdatedAt DateTime @default(now())
+
+  product      Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  store        Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  priceHistory PriceHistory[]
+
+  @@unique([productId, storeId])
+  @@index([productId])
+  @@index([storeId])
+  @@index([price])
+}
+
+model PriceHistory {
+  id         String   @id @default(cuid())
+  offerId    String
+  price      Float
+  recordedAt DateTime @default(now())
+
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([offerId])
+  @@index([recordedAt])
+}
+
+model PriceAlert {
+  id          String   @id @default(cuid())
+  productId   String
+  userEmail   String
+  targetPrice Float
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([userEmail])
+}
